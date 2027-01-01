@@ -1,0 +1,183 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define LAKES 7
+#define NUM_LAKES 6
+#define MAX_LINE 256
+
+// --- Problem 1 & 7 Helper: Compute yearly averages ---
+void run_problem_1() {
+    FILE *file = fopen("ice_data23_24.txt", "r");
+    if (!file) {
+        printf("Error: Could not open ice_data23_24.txt.\n");
+        return;
+    }
+    int count_2023 = 0, count_2024 = 0;
+    double sum_2023[LAKES] = {0}, sum_2024[LAKES] = {0};
+    char line[MAX_LINE];
+    
+    while (fgets(line, sizeof(line), file)) {
+        if (line[0] >= '0' && line[0] <= '9') {
+            int year;
+            double temp[LAKES];
+            if (sscanf(line, "%d %*d %lf %lf %lf %lf %lf %lf %lf",
+                &year, &temp[0], &temp[1], &temp[2], &temp[3], &temp[4], &temp[5], &temp[6]) == 8) {
+                if (year == 2023) {
+                    for (int i = 0; i < LAKES; i++) sum_2023[i] += temp[i];
+                    count_2023++;
+                } else if (year == 2024) {
+                    for (int i = 0; i < LAKES; i++) sum_2024[i] += temp[i];
+                    count_2024++;
+                }
+            }
+        }
+    }
+    fclose(file);
+
+    printf("\n=== Problem 1: Yearly Average Ice Concentration (2023-2024) ===\n");
+    printf("Lake      2023    2024\n");
+    printf("----------------------------------------\n");
+    const char *lake_names[LAKES] = {"Superior", "Michigan", "Huron", "Erie", "Ontario", "St.Clair", "GL Total"};
+    for (int i = 0; i < LAKES; i++) {
+        double avg_2023 = count_2023 ? sum_2023[i] / count_2023 : 0;
+        double avg_2024 = count_2024 ? sum_2024[i] / count_2024 : 0;
+        printf("%-9s %.3f   %.3f\n", lake_names[i], avg_2023, avg_2024);
+    }
+}
+
+// --- Problem 2: Highest and Lowest Averages ---
+void run_problem_2() {
+    const char *lakeNames[NUM_LAKES] = {"Superior", "Michigan", "Huron", "Erie", "Ontario", "St. Clair"};
+    double IceConcentration2023[NUM_LAKES] = {0.559, 0.114, 0.139, 0.002, 0.039, 0.024};
+    double IceConcentration2024[NUM_LAKES] = {2.150, 3.453, 6.077, 3.325, 0.648, 15.377};
+    
+    int highest2023 = 0, lowest2023 = 0;
+    int highest2024 = 0, lowest2024 = 0;
+    
+    for (int i = 1; i < NUM_LAKES; i++) {
+        if (IceConcentration2023[i] > IceConcentration2023[highest2023]) highest2023 = i;
+        if (IceConcentration2023[i] < IceConcentration2023[lowest2023]) lowest2023 = i;
+        if (IceConcentration2024[i] > IceConcentration2024[highest2024]) highest2024 = i;
+        if (IceConcentration2024[i] < IceConcentration2024[lowest2024]) lowest2024 = i;
+    }
+
+    printf("\n=== Problem 2: Highest & Lowest Ice Concentrations ===\n");
+    printf("For 2023:\n");
+    printf("  Highest: %s (%.2f%%)\n", lakeNames[highest2023], IceConcentration2023[highest2023]);
+    printf("  Lowest:  %s (%.2f%%)\n", lakeNames[lowest2023], IceConcentration2023[lowest2023]);
+    printf("For 2024:\n");
+    printf("  Highest: %s (%.2f%%)\n", lakeNames[highest2024], IceConcentration2024[highest2024]);
+    printf("  Lowest:  %s (%.2f%%)\n", lakeNames[lowest2024], IceConcentration2024[lowest2024]);
+}
+
+// --- Problem 3: Max Concentration per Lake ---
+void run_problem_3() {
+    FILE *file = fopen("ice_data23_24.txt", "r");
+    if (!file) {
+        printf("Error opening file!\n");
+        return;
+    }
+    char line[MAX_LINE];
+    for (int i = 0; i < 4; i++) fgets(line, MAX_LINE, file);
+
+    char *lakeNames[NUM_LAKES] = {"Sup.", "Mich.", "Huron", "Erie", "Ont.", "St.Clr"};
+    int maxYear[NUM_LAKES] = {0};
+    int maxDay[NUM_LAKES] = {0};
+    float maxPercentage[NUM_LAKES] = {0.0};
+
+    while (fgets(line, MAX_LINE, file)) {
+        int year, day;
+        float values[NUM_LAKES];
+        if (sscanf(line, "%d %d %f %f %f %f %f %f", &year, &day,
+            &values[0], &values[1], &values[2], &values[3], &values[4], &values[5]) != 8) {
+            continue;
+        }
+        for (int i = 0; i < NUM_LAKES; i++) {
+            if (values[i] > maxPercentage[i]) {
+                maxPercentage[i] = values[i];
+                maxYear[i] = year;
+                maxDay[i] = day;
+            }
+        }
+    }
+    fclose(file);
+
+    printf("\n=== Problem 3: Highest Ice Concentration for Each Lake ===\n");
+    for (int i = 0; i < NUM_LAKES; i++) {
+        printf("Lake: %-6s - Year: %d, Day: %-3d, Ice Concentration: %.2f%%\n",
+            lakeNames[i], maxYear[i], maxDay[i], maxPercentage[i]);
+    }
+}
+
+// --- Problem 5: Generate Individual Lake Data Files for Gnuplot ---
+void run_problem_5() {
+    char line[MAX_LINE];
+    int year, day;
+    double sup, mich, huron, erie, ont, Clr, gl;
+
+    FILE *inputFile = fopen("ice_data23_24.txt", "r");
+    if (!inputFile) {
+        printf("Error: cannot open input file\n");
+        return;
+    }
+
+    FILE *supFile = fopen("Sup.txt", "w");
+    FILE *michFile = fopen("Mich.txt", "w");
+    FILE *huronFile = fopen("Huron.txt", "w");
+    FILE *erieFile = fopen("Erie.txt", "w");
+    FILE *ontFile = fopen("Ont.txt", "w");
+    FILE *clrFile = fopen("St.Clr.txt", "w");
+
+    if (!supFile || !michFile || !huronFile || !erieFile || !ontFile || !clrFile) {
+        perror("Failed to open output files");
+        return;
+    }
+
+    while (fgets(line, sizeof(line), inputFile) != NULL) {
+        if (line[0] == '-' || line[0] == '\n') continue;
+        int n = sscanf(line, "%d %d %lf %lf %lf %lf %lf %lf %lf",
+            &year, &day, &sup, &mich, &huron, &erie, &ont, &Clr, &gl);
+        if (n == 9) {
+            fprintf(supFile, "%d, %.2f\n", day, sup);
+            fprintf(michFile, "%d, %.2f\n", day, mich);
+            fprintf(huronFile, "%d, %.2f\n", day, huron);
+            fprintf(erieFile, "%d, %.2f\n", day, erie);
+            fprintf(ontFile, "%d, %.2f\n", day, ont);
+            fprintf(clrFile, "%d, %.2f\n", day, Clr);
+        }
+    }
+    fclose(inputFile);
+    fclose(supFile);
+    fclose(michFile);
+    fclose(huronFile);
+    fclose(erieFile);
+    fclose(ontFile);
+    fclose(clrFile);
+    printf("\n=== Problem 5: Individual lake data files generated successfully (Sup.txt, Mich.txt, etc.) ===\n");
+}
+
+int main() {
+    int choice;
+    do {
+        printf("\n================ Great Lakes Ice Analysis ================\n");
+        printf("1. Run Problem 1 (Yearly Averages 2023-2024)\n");
+        printf("2. Run Problem 2 (Highest & Lowest Ice Concentrations)\n");
+        printf("3. Run Problem 3 (Max Concentration Peaks per Lake)\n");
+        printf("4. Run Problem 5 (Generate Plot Data Files: Sup.txt, Mich.txt, etc.)\n");
+        printf("5. Exit\n");
+        printf("Enter your choice (1-5): ");
+        if (scanf("%d", &choice) != 1) break;
+
+        switch (choice) {
+            case 1: run_problem_1(); break;
+            case 2: run_problem_2(); break;
+            case 3: run_problem_3(); break;
+            case 4: run_problem_5(); break;
+            case 5: printf("Exiting program.\n"); break;
+            default: printf("Invalid choice. Try again.\n");
+        }
+    } while (choice != 5);
+
+    return 0;
+}
